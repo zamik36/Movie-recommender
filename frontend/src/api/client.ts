@@ -102,7 +102,7 @@ export const api = {
   watchHistory: (userId: number) => request<Movie[]>(`/api/users/${userId}/watch-history`),
   recordWatch: (userId: number, movieId: number) =>
     request<Movie>(`/api/users/${userId}/watch-history/${movieId}`, { method: 'POST' }),
-  recommendations: (userId: number, topK = 10, filters: RecommendationFilters = {}) =>
+  recommendations: (userId: number, topK = 20, filters: RecommendationFilters = {}) =>
     request<RecommendationResponse>('/api/recommendations', {
       method: 'POST',
       body: JSON.stringify({ userId, topK, ...filters }),

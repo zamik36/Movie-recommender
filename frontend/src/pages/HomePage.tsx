@@ -25,15 +25,15 @@ export function HomePage() {
   const heroMovie = recommendations?.recommendations[0] ?? movies[0];
   const recentGenre = history[0]?.genres[0];
   const becauseWatched = useMemo(() => {
-    if (!recentGenre) return collections[0]?.movies ?? movies.slice(0, 8);
-    return movies.filter((movie) => movie.genres.includes(recentGenre)).slice(0, 10);
+    if (!recentGenre) return collections[0]?.movies ?? movies.slice(0, 20);
+    return movies.filter((movie) => movie.genres.includes(recentGenre)).slice(0, 20);
   }, [collections, history, movies, recentGenre]);
 
   async function loadDashboard() {
     if (!user) return;
     const [catalog, recs, userProfile, watchHistory, categoryRows] = await Promise.all([
       api.movies().catch(() => []),
-      api.recommendations(user.id, 12, filters).catch(() => null),
+      api.recommendations(user.id, 20, filters).catch(() => null),
       api.profile(user.id).catch(() => null),
       api.watchHistory(user.id).catch(() => []),
       api.collectionCategories().catch(() => []),

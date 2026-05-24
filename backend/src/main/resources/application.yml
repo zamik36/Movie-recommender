@@ -27,7 +27,7 @@ app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
   recommendations:
-    default-top-k: 10
+    default-top-k: 20
   security:
     jwt-secret: ${JWT_SECRET:cinema-recommender-development-secret-change-me-please-32-bytes}
     jwt-expiration-seconds: ${JWT_EXPIRATION_SECONDS:86400}

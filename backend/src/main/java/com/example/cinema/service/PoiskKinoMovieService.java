@@ -29,6 +29,8 @@ import org.springframework.web.util.UriComponentsBuilder;
 public class PoiskKinoMovieService {
     private static final String PROVIDER = "POISK_KINO";
     private static final int SEARCH_LIMIT = 10;
+    private static final int CATALOG_LIMIT = 20;
+    private static final int RECOMMENDATION_FETCH_LIMIT = 25;
     private static final long EXTERNAL_ID_OFFSET = 10_000_000_000L;
     private static final Map<String, String> GENRES = Map.ofEntries(
             Map.entry("боевик", "Action"),
@@ -156,20 +158,23 @@ public class PoiskKinoMovieService {
                     .map(MovieDto::from)
                     .toList();
         }
-        List<MovieDto> apiResults = fetchByFilters(genre, country, yearFrom, yearTo, minLength, maxLength, minRating, userId, Set.of(), SEARCH_LIMIT).stream()
+        List<MovieDto> apiResults = fetchByFilters(genre, country, yearFrom, yearTo, minLength, maxLength, minRating, "movie", userId, Set.of(), CATALOG_LIMIT).stream()
                 .map(MovieDto::from)
                 .toList();
         if (!apiResults.isEmpty()) {
             return apiResults;
         }
-        return cachedCatalog(genre, country, minRating, SEARCH_LIMIT);
+        return cachedCatalog(genre, country, minRating, "movie", CATALOG_LIMIT);
     }
 
     @Transactional
     public CandidateResult recommendedCandidates(TasteProfileDto profile, int topK, Long userId, Set<Long> excludedMovieIds) {
+        int limit = Math.max(1, topK);
         String genre = profile.genres().isEmpty() ? null : profile.genres().get(0).value();
         String country = profile.countries().isEmpty() ? null : profile.countries().get(0).value();
-        List<Movie> movies = fetchByFilters(
+        Map<Long, Movie> merged = new LinkedHashMap<>();
+
+        List<Movie> primary = fetchByFilters(
                 genre,
                 country,
                 profile.yearFrom(),
@@ -177,22 +182,93 @@ public class PoiskKinoMovieService {
                 profile.movieLengthFrom(),
                 profile.movieLengthTo(),
                 profile.minimumRating(),
+                profile.type(),
                 userId,
                 excludedMovieIds,
-                Math.min(SEARCH_LIMIT, Math.max(topK, 1))
+                limit
         );
-        boolean fallbackOnly = false;
-        if (movies.isEmpty()) {
-            fallbackOnly = true;
-            movies = movieRepository.findPopularMovies(MovieSource.POISK_KINO).stream()
-                    .filter(movie -> !excludedMovieIds.contains(movie.getId()))
-                    .limit(topK)
-                    .toList();
+        addCandidates(merged, primary, limit);
+
+        if (merged.size() < limit && hasRestrictiveFilters(genre, country, profile)) {
+            Set<Long> excluded = expandedExclusions(excludedMovieIds, merged);
+            List<Movie> relaxed = fetchByFilters(
+                    genre,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    profile.minimumRating(),
+                    profile.type(),
+                    userId,
+                    excluded,
+                    limit - merged.size()
+            );
+            addCandidates(merged, relaxed, limit);
         }
-        return new CandidateResult(movies.stream()
-                .limit(topK)
+
+        if (merged.size() < limit) {
+            Set<Long> excluded = expandedExclusions(excludedMovieIds, merged);
+            List<Movie> broad = fetchByFilters(
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    relaxedMinimumRating(profile.minimumRating()),
+                    profile.type(),
+                    userId,
+                    excluded,
+                    limit - merged.size()
+            );
+            addCandidates(merged, broad, limit);
+        }
+
+        if (merged.size() < limit) {
+            Set<Long> excluded = expandedExclusions(excludedMovieIds, merged);
+            List<Movie> popular = movieRepository.findPopularMovies(MovieSource.POISK_KINO).stream()
+                    .filter(movie -> !excluded.contains(movie.getId()))
+                    .limit(limit - merged.size())
+                    .toList();
+            addCandidates(merged, popular, limit);
+        }
+
+        return new CandidateResult(merged.values().stream()
+                .limit(limit)
                 .map(MovieDto::from)
-                .toList(), fallbackOnly);
+                .toList(), primary.isEmpty());
+    }
+
+    private static void addCandidates(Map<Long, Movie> target, List<Movie> movies, int limit) {
+        for (Movie movie : movies) {
+            if (target.size() >= limit) {
+                return;
+            }
+            target.putIfAbsent(movie.getId(), movie);
+        }
+    }
+
+    private static Set<Long> expandedExclusions(Set<Long> excludedMovieIds, Map<Long, Movie> selectedMovies) {
+        Set<Long> values = new java.util.HashSet<>(excludedMovieIds);
+        values.addAll(selectedMovies.keySet());
+        return values;
+    }
+
+    private static boolean hasRestrictiveFilters(String genre, String country, TasteProfileDto profile) {
+        return (genre != null && !genre.isBlank())
+                || (country != null && !country.isBlank())
+                || profile.yearFrom() != null
+                || profile.yearTo() != null
+                || profile.movieLengthFrom() != null
+                || profile.movieLengthTo() != null;
+    }
+
+    private static Double relaxedMinimumRating(Double minimumRating) {
+        if (minimumRating == null) {
+            return 7.0;
+        }
+        return Math.min(minimumRating, 7.0);
     }
 
     private List<Movie> fetchByFilters(
@@ -203,11 +279,12 @@ public class PoiskKinoMovieService {
             Integer minLength,
             Integer maxLength,
             Double minRating,
+            String type,
             Long userId,
             Set<Long> excludedMovieIds,
             int limit
     ) {
-        List<Movie> cachedMovies = cachedCatalog(genre, country, minRating, limit).stream()
+        List<Movie> cachedMovies = cachedCatalog(genre, country, minRating, type, limit).stream()
                 .map(dto -> movieRepository.findById(dto.movieId()))
                 .flatMap(Optional::stream)
                 .filter(movie -> yearFrom == null || (movie.getReleaseYear() != null && movie.getReleaseYear() >= yearFrom))
@@ -225,9 +302,9 @@ public class PoiskKinoMovieService {
             UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(baseUrl)
                     .path("/v1.4/movie")
                     .queryParam("page", 1)
-                    .queryParam("limit", Math.min(SEARCH_LIMIT, Math.max(1, limit)))
+                    .queryParam("limit", Math.min(RECOMMENDATION_FETCH_LIMIT, Math.max(1, limit)))
                     .queryParam("notNullFields", "poster.url")
-                    .queryParam("type", "movie")
+                    .queryParam("type", normalizedType(type))
                     .queryParam("sortField", "votes.kp")
                     .queryParam("sortType", "-1");
             if (genre != null && !genre.isBlank()) {
@@ -268,11 +345,12 @@ public class PoiskKinoMovieService {
         }
     }
 
-    private List<MovieDto> cachedCatalog(String genre, String country, Double minRating, int limit) {
+    private List<MovieDto> cachedCatalog(String genre, String country, Double minRating, String type, int limit) {
         return movieRepository.findBySourceOrderByLastSyncedAtDesc(MovieSource.POISK_KINO).stream()
                 .filter(movie -> genre == null || genre.isBlank() || containsValue(movie.getGenres(), genre))
                 .filter(movie -> country == null || country.isBlank() || containsValue(movie.getCountries(), country))
                 .filter(movie -> minRating == null || (movie.getExternalRating() != null && movie.getExternalRating() >= minRating))
+                .filter(movie -> type == null || type.isBlank() || type.equalsIgnoreCase(movie.getType()))
                 .sorted(Comparator.comparing((Movie movie) -> movie.getVotes() == null ? 0L : movie.getVotes()).reversed())
                 .limit(limit)
                 .map(MovieDto::from)
@@ -569,6 +647,10 @@ public class PoiskKinoMovieService {
 
     private static String toApiGenre(String genre) {
         return API_GENRES.getOrDefault(genre, genre);
+    }
+
+    private static String normalizedType(String type) {
+        return type == null || type.isBlank() ? "movie" : type;
     }
 
     private static String cacheKey(String namespace, String uri) {

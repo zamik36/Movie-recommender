@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class CollectionService {
+    private static final int COLLECTION_LIMIT = 20;
     private static final List<String> FEATURED_GENRES = List.of(
             "Action",
             "Drama",
@@ -34,7 +35,7 @@ public class CollectionService {
 
     private CollectionCategoryDto categoryForGenre(String genre) {
         List<MovieDto> movies = movieRepository.findBySourceAndGenresContainingIgnoreCase(MovieSource.POISK_KINO, genre).stream()
-                .limit(12)
+                .limit(COLLECTION_LIMIT)
                 .map(MovieDto::from)
                 .toList();
         return new CollectionCategoryDto(

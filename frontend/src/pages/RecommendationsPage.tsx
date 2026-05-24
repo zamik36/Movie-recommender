@@ -19,7 +19,7 @@ export function RecommendationsPage() {
   async function loadRecommendations() {
     if (!user) return;
     setStatus('Считаем рекомендации...');
-    const data = await api.recommendations(user.id, 18);
+    const data = await api.recommendations(user.id, 20);
     setResponse(data);
     setStatus(formatStrategy(data.strategy));
   }

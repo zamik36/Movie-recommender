@@ -37,7 +37,7 @@ export function MovieDetailsPage() {
     setStatus('Фильм загружен');
     if (user) {
       await api.recordWatch(user.id, loadedMovie.movieId).catch(() => undefined);
-      api.recommendations(user.id, 8).then(setRecommendations).catch(() => undefined);
+      api.recommendations(user.id, 15).then(setRecommendations).catch(() => undefined);
     }
     if (loadedMovie.genres[0]) {
       api.genre(loadedMovie.genres[0]).then(setSimilar).catch(() => setSimilar([]));
