@@ -1,0 +1,63 @@
+# Python
+__pycache__/
+*.py[cod]
+.python-version
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+
+# ML data and heavy artifacts
+ml/data/raw/*
+ml/data/processed/*
+ml/artifacts/*.pt
+ml/artifacts/*.onnx
+ml/artifacts/*.png
+ml/artifacts/*.csv
+ml/artifacts/*.json
+!ml/artifacts/metadata.json
+!ml/artifacts/evaluation_report.json
+!ml/artifacts/onnx_validation_report.json
+!backend/src/main/resources/ml/metadata.json
+!backend/src/main/resources/ml/movie_encoder.json
+!backend/src/main/resources/ml/movie_decoder.json
+!backend/src/main/resources/ml/evaluation_report.json
+!backend/src/main/resources/ml/onnx_validation_report.json
+!backend/src/main/resources/ml/movies.csv
+!backend/src/main/resources/ml/model.onnx
+
+# Java
+target/
+backend/target/
+.mvn/wrapper/maven-wrapper.jar
+*.log
+
+# Frontend
+node_modules/
+dist/
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+frontend/src/assets/mockups/
+frontend/src/assets/cinema-design.png
+
+# OS / IDE
+.env
+.env.local
+.env.*.local
+.envrc
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Docker / local runtime
+docker-compose.override.yml
+*.pid
+*.tmp
+*.bak

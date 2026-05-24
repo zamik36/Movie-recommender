@@ -1,0 +1,33 @@
+[project]
+name = "cinema-lstm-recommender-ml"
+version = "0.1.0"
+description = "PyTorch LSTM training and ONNX export pipeline for the cinema recommender MVP."
+requires-python = ">=3.14,<3.15"
+dependencies = [
+    "torch",
+    "numpy",
+    "pandas",
+    "scikit-learn",
+    "onnx",
+    "onnxscript",
+    "onnxruntime",
+    "tqdm",
+    "matplotlib",
+]
+
+[[tool.uv.index]]
+name = "pytorch-cu130"
+url = "https://download.pytorch.org/whl/cu130"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu130" }
+
+[dependency-groups]
+dev = [
+    "pytest",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]

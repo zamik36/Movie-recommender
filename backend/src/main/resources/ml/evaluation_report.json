@@ -1,0 +1,42 @@
+{
+  "model": {
+    "model_type": "LSTMSequenceRecommender",
+    "sequence_length": 20,
+    "embedding_dim": 128,
+    "hidden_size": 128,
+    "num_layers": 1,
+    "num_movies": 48749
+  },
+  "dataset": {
+    "dataset_name": "ml-25m",
+    "num_users": 162541,
+    "num_ratings": 24989797,
+    "splits": {
+      "train": {
+        "samples": 24502174
+      },
+      "val": {
+        "samples": 162541
+      },
+      "test": {
+        "samples": 162541
+      }
+    }
+  },
+  "metrics": {
+    "val": {
+      "hit_rate@10": 0.1788656400538941,
+      "recall@10": 0.1788656400538941,
+      "precision@10": 0.017886564005389412,
+      "ndcg@10": 0.10224868772083673,
+      "mrr@10": 0.07901171797143287
+    },
+    "test": {
+      "hit_rate@10": 0.1602918648217988,
+      "recall@10": 0.1602918648217988,
+      "precision@10": 0.01602918648217988,
+      "ndcg@10": 0.09259328307130608,
+      "mrr@10": 0.07206802181193672
+    }
+  }
+}

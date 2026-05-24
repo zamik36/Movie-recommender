@@ -1,0 +1,43 @@
+{
+  "dataset_name": "ml-25m",
+  "sequence_length": 20,
+  "min_user_interactions": 5,
+  "min_movie_interactions": 2,
+  "embedding_dim": 128,
+  "hidden_size": 128,
+  "num_layers": 1,
+  "dropout": 0.2,
+  "batch_size": 512,
+  "learning_rate": 0.001,
+  "epochs": 1,
+  "top_k": 10,
+  "random_seed": 42,
+  "input_name": "input_ids",
+  "output_name": "logits",
+  "model_type": "LSTMSequenceRecommender",
+  "num_movies": 48749,
+  "num_users": 162541,
+  "num_ratings": 24989797,
+  "splits": {
+    "train": {
+      "samples": 24502174
+    },
+    "val": {
+      "samples": 162541
+    },
+    "test": {
+      "samples": 162541
+    }
+  },
+  "training_history": [
+    {
+      "epoch": 1,
+      "loss": 6.626996697405763,
+      "hit_rate@10": 0.1788656400538941,
+      "recall@10": 0.1788656400538941,
+      "precision@10": 0.017886564005389412,
+      "ndcg@10": 0.10224377393850322,
+      "mrr@10": 0.07900489917904613
+    }
+  ]
+}
