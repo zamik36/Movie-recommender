@@ -61,3 +61,11 @@ docker-compose.override.yml
 *.pid
 *.tmp
 *.bak
+
+# Report artifacts
+_tmp_template/
+report_assets/
+report_tools/
+kursach_template.docx
+kursach_template.zip
+Курсовая_отчет_LSTM_рекомендательная_система.docx

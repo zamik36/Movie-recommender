@@ -27,6 +27,8 @@ const strategyLabels: Record<string, string> = {
   feature_profile_poiskkino: 'по вашему вкусу',
   lstm_filter_profile: 'персонально для вас',
   heuristic_filter_profile: 'по вашему вкусу',
+  lstm_ranked_pipeline: 'персонально для вас',
+  heuristic_ranked_pipeline: 'по вашему вкусу',
   popular_cached_fallback: 'популярное сейчас',
 };
 

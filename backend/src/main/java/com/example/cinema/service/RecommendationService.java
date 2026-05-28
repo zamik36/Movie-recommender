@@ -1,10 +1,10 @@
 package com.example.cinema.service;
 
-import com.example.cinema.dto.MovieDto;
-import com.example.cinema.dto.RecommendationItem;
 import com.example.cinema.dto.RecommendationRequest;
 import com.example.cinema.dto.RecommendationResponse;
+import com.example.cinema.dto.RecommendationUserContext;
 import com.example.cinema.dto.TasteProfileDto;
+import com.example.cinema.entity.Rating;
 import com.example.cinema.repository.RatingRepository;
 import com.example.cinema.repository.WatchEventRepository;
 import java.util.HashSet;
@@ -22,6 +22,7 @@ public class RecommendationService {
     private final PoiskKinoMovieService poiskKinoMovieService;
     private final TasteProfileService tasteProfileService;
     private final LstmFilterProfileService lstmFilterProfileService;
+    private final RecommendationRankingService rankingService;
     private final int defaultTopK;
 
     public RecommendationService(
@@ -30,6 +31,7 @@ public class RecommendationService {
             PoiskKinoMovieService poiskKinoMovieService,
             TasteProfileService tasteProfileService,
             LstmFilterProfileService lstmFilterProfileService,
+            RecommendationRankingService rankingService,
             @Value("${app.recommendations.default-top-k}") int defaultTopK
     ) {
         this.ratingRepository = ratingRepository;
@@ -37,6 +39,7 @@ public class RecommendationService {
         this.poiskKinoMovieService = poiskKinoMovieService;
         this.tasteProfileService = tasteProfileService;
         this.lstmFilterProfileService = lstmFilterProfileService;
+        this.rankingService = rankingService;
         this.defaultTopK = defaultTopK;
     }
 
@@ -50,17 +53,24 @@ public class RecommendationService {
         int topK = requestedTopK == null ? defaultTopK : requestedTopK;
         TasteProfileDto heuristicProfile = tasteProfileService.profile(userId);
         TasteProfileDto profile = lstmFilterProfileService.profile(userId, heuristicProfile, topK).orElse(heuristicProfile);
-        String strategy = profile == heuristicProfile ? "heuristic_filter_profile" : "lstm_filter_profile";
+        String strategy = profile == heuristicProfile ? "heuristic_ranked_pipeline" : "lstm_ranked_pipeline";
         TasteProfileDto effectiveProfile = applyOverrides(profile, request);
         Set<Long> watched = watchedMovieIds(userId);
-        PoiskKinoMovieService.CandidateResult candidates = poiskKinoMovieService.recommendedCandidates(effectiveProfile, topK, userId, watched);
+        RecommendationUserContext userContext = userContext(userId);
+        int candidatePoolSize = candidatePoolSize(topK);
+        PoiskKinoMovieService.CandidateResult candidates = poiskKinoMovieService.recommendedCandidates(effectiveProfile, candidatePoolSize, userId, watched);
         if (candidates.fallbackOnly()) {
             strategy = "popular_cached_fallback";
         }
-        List<RecommendationItem> items = candidates.movies().stream()
-                .map(movie -> toRecommendationItem(movie, effectiveProfile))
-                .toList();
+        var items = rankingService.rank(candidates.movies(), effectiveProfile, userContext, topK);
         return new RecommendationResponse(userId, strategy, effectiveProfile, items);
+    }
+
+    private static int candidatePoolSize(int topK) {
+        if (topK <= 3) {
+            return 20;
+        }
+        return Math.min(75, Math.max(50, topK * 3));
     }
 
     private Set<Long> watchedMovieIds(Long userId) {
@@ -70,6 +80,24 @@ public class RecommendationService {
         watchEventRepository.findByUserIdAndEventTypeOrderByCreatedAtDesc(userId, VIEWED_EVENT)
                 .forEach(event -> watched.add(event.getMovie().getId()));
         return watched;
+    }
+
+    private RecommendationUserContext userContext(Long userId) {
+        List<Rating> ratings = ratingRepository.findByUserIdOrderByCreatedAtAsc(userId);
+        if (ratings.isEmpty()) {
+            return RecommendationUserContext.empty();
+        }
+        double mean = ratings.stream().mapToDouble(Rating::getRating).average().orElse(0.0);
+        double variance = ratings.stream()
+                .mapToDouble(rating -> Math.pow(rating.getRating() - mean, 2.0))
+                .average()
+                .orElse(0.0);
+        double positiveShare = ratings.stream()
+                .mapToDouble(rating -> rating.getRating() >= 4.0 ? 1.0 : 0.0)
+                .average()
+                .orElse(0.0);
+        double historyDepth = Math.log10(ratings.size() + 1.0) / 4.0;
+        return new RecommendationUserContext(mean, Math.sqrt(variance), positiveShare, historyDepth);
     }
 
     private static TasteProfileDto applyOverrides(TasteProfileDto profile, RecommendationRequest request) {
@@ -93,45 +121,4 @@ public class RecommendationService {
         );
     }
 
-    private static RecommendationItem toRecommendationItem(MovieDto movie, TasteProfileDto profile) {
-        double score = 0.35;
-        for (String genre : movie.genres()) {
-            score += profile.genres().stream()
-                    .filter(preference -> preference.value().equalsIgnoreCase(genre))
-                    .mapToDouble(preference -> preference.weight() * 0.35)
-                    .sum();
-        }
-        for (String country : movie.countries()) {
-            score += profile.countries().stream()
-                    .filter(preference -> preference.value().equalsIgnoreCase(country))
-                    .mapToDouble(preference -> preference.weight() * 0.2)
-                    .sum();
-        }
-        if (movie.externalRating() != null && profile.minimumRating() != null && movie.externalRating() >= profile.minimumRating()) {
-            score += 0.15;
-        }
-        if (movie.movieLength() != null && profile.movieLengthFrom() != null && profile.movieLengthTo() != null
-                && movie.movieLength() >= profile.movieLengthFrom() && movie.movieLength() <= profile.movieLengthTo()) {
-            score += 0.1;
-        }
-
-        return new RecommendationItem(
-                movie.movieId(),
-                movie.source().name(),
-                movie.sourceMovieId(),
-                movie.title(),
-                movie.genres(),
-                movie.posterUrl(),
-                movie.description(),
-                movie.releaseYear(),
-                movie.externalRating(),
-                movie.countries(),
-                movie.movieLength(),
-                movie.ageRating(),
-                movie.type(),
-                (int) Math.round(Math.min(1.0, score) * 100),
-                profile.reasons(),
-                Math.min(1.0, score)
-        );
-    }
 }

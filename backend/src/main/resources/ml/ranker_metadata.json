@@ -1,0 +1,106 @@
+{
+  "model_type": "PointwiseRanker",
+  "dataset_name": "ml-25m",
+  "feature_names": [
+    "user_genre_Action",
+    "user_genre_Adventure",
+    "user_genre_Animation",
+    "user_genre_Children",
+    "user_genre_Comedy",
+    "user_genre_Crime",
+    "user_genre_Documentary",
+    "user_genre_Drama",
+    "user_genre_Fantasy",
+    "user_genre_Film-Noir",
+    "user_genre_Horror",
+    "user_genre_IMAX",
+    "user_genre_Musical",
+    "user_genre_Mystery",
+    "user_genre_Romance",
+    "user_genre_Sci-Fi",
+    "user_genre_Thriller",
+    "user_genre_War",
+    "user_genre_Western",
+    "movie_genre_Action",
+    "movie_genre_Adventure",
+    "movie_genre_Animation",
+    "movie_genre_Children",
+    "movie_genre_Comedy",
+    "movie_genre_Crime",
+    "movie_genre_Documentary",
+    "movie_genre_Drama",
+    "movie_genre_Fantasy",
+    "movie_genre_Film-Noir",
+    "movie_genre_Horror",
+    "movie_genre_IMAX",
+    "movie_genre_Musical",
+    "movie_genre_Mystery",
+    "movie_genre_Romance",
+    "movie_genre_Sci-Fi",
+    "movie_genre_Thriller",
+    "movie_genre_War",
+    "movie_genre_Western",
+    "movie_release_year",
+    "movie_quality_rating",
+    "movie_popularity",
+    "movie_genre_count",
+    "user_mean_rating",
+    "user_rating_std",
+    "user_positive_share",
+    "user_history_depth"
+  ],
+  "input_name": "features",
+  "output_name": "score",
+  "training_rows": 2000000,
+  "positive_rate": 0.4986819922924042,
+  "training_history": [
+    {
+      "epoch": 1,
+      "loss": 0.557611639698253,
+      "roc_auc": 0.7960661198890282,
+      "average_precision": 0.7781895408236821
+    },
+    {
+      "epoch": 2,
+      "loss": 0.5468397375319985,
+      "roc_auc": 0.7976507897096559,
+      "average_precision": 0.7805698820220667
+    },
+    {
+      "epoch": 3,
+      "loss": 0.5452136540839251,
+      "roc_auc": 0.7983400207045174,
+      "average_precision": 0.7816702447717707
+    },
+    {
+      "epoch": 4,
+      "loss": 0.5442069368216571,
+      "roc_auc": 0.7989743798177111,
+      "average_precision": 0.7824989860607203
+    },
+    {
+      "epoch": 5,
+      "loss": 0.5435047165814568,
+      "roc_auc": 0.7988614176365507,
+      "average_precision": 0.7827518806320493
+    },
+    {
+      "epoch": 6,
+      "loss": 0.5429212170690648,
+      "roc_auc": 0.7996404631732655,
+      "average_precision": 0.783543572761475
+    },
+    {
+      "epoch": 7,
+      "loss": 0.5423482115779203,
+      "roc_auc": 0.7999289425486934,
+      "average_precision": 0.7839727732467252
+    },
+    {
+      "epoch": 8,
+      "loss": 0.5419413884252661,
+      "roc_auc": 0.7999665656237235,
+      "average_precision": 0.7842864747036937
+    }
+  ]
+}
